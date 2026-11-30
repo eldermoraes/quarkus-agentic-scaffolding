@@ -5,6 +5,14 @@ versioning.
 
 ## Unreleased
 
+### Documentation
+
+- `docs/VALIDATING-TEMPLATES.md` gains a "Quarkus 4 readiness" section (#80): on platform 4.0.1
+  every extension exists and every template compiles, but the boot test fails because
+  `quarkus-mcp-server` 2.1.0, the version the platform manages and the newest stable one, still
+  loads `io.quarkus.jackson.ObjectMapperCustomizer`, which Quarkus 4 removed with the move to
+  Jackson 3. The baseline stays on 3.40.1.2 until an MCP server release for Quarkus 4 ships.
+
 ### Removed
 
 - The September skill pilot is retired (#162): its only collection was inconclusive and the

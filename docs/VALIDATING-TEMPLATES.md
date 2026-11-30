@@ -270,6 +270,39 @@ while fixing #153; nothing was run on Linux.
   The generated pom confirmed the `quarkus-langchain4j-bom` strategy. Template version bumped
   `3.35.3` → `3.36.0` to match.
 
+## Quarkus 4 readiness
+
+Checked on 2026-11-30 against platform `4.0.1`, the first stable 4.x line the resolver picks
+(#80). The baseline in `ci/baseline.env` stays on `3.40.1.2` until the blocker below is gone.
+
+- **Extensions.** All nine extensions in `EXTENSIONS` (`ci/build-from-templates.sh`) exist on
+  the 4.0.1 platform: `quarkus-maven-plugin:4.0.1:create` selected every one of them. The platform
+  manages `quarkus-langchain4j` at `2.0.0.CR1`, a release candidate, while the standalone
+  quarkiverse release is already `2.0.0`; it manages `quarkus-mcp-server` at `2.1.0`.
+- **Compile.** `ci/build-from-templates.sh --compile-only 4.0.1` passes: every template compiles
+  against Quarkus 4.0.1 and quarkus-langchain4j 2.0.0.CR1 with no source change.
+- **Boot (blocker, upstream).** `ci/build-from-templates.sh 4.0.1` fails before any test runs:
+  the build step `io.quarkiverse.mcp.server.deployment.McpServerProcessor#addBeans` of
+  `quarkus-mcp-server` 2.1.0 throws `NoClassDefFoundError: io/quarkus/jackson/ObjectMapperCustomizer`.
+  Quarkus 4 moved to Jackson 3 and `quarkus-jackson` 4.0.1 no longer ships that interface (it ships
+  `JsonMapperBuilderCustomizer` and `JsonFactoryBuilderCustomizer`, read from the jar). `2.1.0` is
+  also the newest stable `quarkus-mcp-server-http` on Maven Central on that date, so no version
+  works on Quarkus 4 yet. This is the failure of the `boot` check on the Renovate pull request
+  that moves `ci/baseline.env` to 4.x (#169) and of the weekly run, which resolves 4.0.1.
+- **Everything else boots.** With `quarkus-mcp-server-http` and `TriageMcpServer` removed from
+  the generated project (a diagnostic run only, not a template change), Quarkus 4.0.1 starts and
+  25 of the 26 tests pass; the one failure is
+  `EntryServicesBootTest.opsAssistantHandlesOrdinaryRequest`, which expects the
+  `customerContext` tool that `TriageMcpServer` publishes and so needs the server back.
+- **Version references.** `ci/baseline.env`, the skills and the README reference no 3.x-only API:
+  the `3.38.0` mentions in the conventions are the release that added `http-problem` to the
+  platform (a floor, still true on 4.x), and the `3.40.1.2` mentions here and in the templates
+  record where a measurement was taken.
+
+To recheck once `quarkus-mcp-server` ships a release for Quarkus 4, run
+`ci/build-from-templates.sh 4.0.1` (or the newest 4.x) and, when it passes, let the Renovate
+pull request move the baseline.
+
 ## Automated validation
 
 Two mechanisms run these drift checks for you. Both are **backstops** — the Quarkus Agents MCP is
